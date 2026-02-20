@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>天气-运动-餐食 动态规划</title>
+  <meta name="description" content="根据天气智能推荐运动项目和营养餐食的工具网站">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Axios -->
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <!-- 自定义样式 -->
+  <link rel="stylesheet" href="css/styles.css">
+
+  <!-- Tailwind 配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          animation: {
+            'fade-in': 'fadeIn 0.3s ease-out',
+            'slide-up': 'slideUp 0.4s ease-out'
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-sky-100 to-blue-200 transition-all duration-500">
+  <!-- 全局加载器 -->
+  <div id="global-loader" class="hidden">
+    <div class="text-center">
+      <div class="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+      <p class="text-gray-600">加载中...</p>
+    </div>
+  </div>
+
+  <!-- 头部导航 -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-sm shadow-sm no-print">
+    <div class="container mx-auto px-4 py-3">
+      <div class="flex items-center justify-between">
+        <!-- Logo -->
+        <div class="flex items-center">
+          <i class="fas fa-cloud-sun text-2xl text-blue-500 mr-2"></i>
+          <h1 class="text-lg font-bold text-gray-800 hidden sm:block">天气-运动-餐食</h1>
+        </div>
+
+        <!-- 搜索框 -->
+        <div class="relative flex-1 max-w-xs mx-4">
+          <input type="text"
+                 id="city-search"
+                 placeholder="搜索城市..."
+                 class="w-full pl-10 pr-4 py-2 rounded-full border border-gray-200 focus:border-blue-400 transition">
+          <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"></i>
+
+          <!-- 搜索建议 -->
+          <div id="search-suggestions"
+               class="hidden absolute top-full left-0 right-0 mt-2 bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden z-50">
+          </div>
+        </div>
+
+        <!-- 定位按钮 -->
+        <button onclick="WeatherManager.fetchWeatherByLocation()"
+                class="p-2 rounded-full hover:bg-gray-100 transition"
+                title="重新定位">
+          <i class="fas fa-location-crosshairs text-gray-600"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主内容区 -->
+  <main class="container mx-auto px-4 py-6 pb-24">
+    <!-- 日期显示 -->
+    <div class="text-center mb-6">
+      <p class="text-gray-600" id="current-date"></p>
+    </div>
+
+    <!-- 天气卡片 -->
+    <section id="weather-section" class="mb-6 animate-slideUp">
+      <!-- 骨架屏 -->
+      <div class="bg-white/70 backdrop-blur-sm rounded-2xl p-6 shadow-lg">
+        <div class="animate-pulse">
+          <div class="h-8 bg-gray-200 rounded w-1/3 mb-4"></div>
+          <div class="h-4 bg-gray-200 rounded w-1/2 mb-2"></div>
+          <div class="h-4 bg-gray-200 rounded w-2/3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 运动与餐食区 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- 运动推荐 -->
+      <section id="sport-section" class="animate-slideUp" style="animation-delay: 0.1s;">
+        <div class="bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-lg">
+          <div class="animate-pulse">
+            <div class="h-6 bg-gray-200 rounded w-1/3 mb-4"></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="h-24 bg-gray-200 rounded-xl"></div>
+              <div class="h-24 bg-gray-200 rounded-xl"></div>
+              <div class="h-24 bg-gray-200 rounded-xl"></div>
+              <div class="h-24 bg-gray-200 rounded-xl"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 餐食搭配 -->
+      <section id="meal-section" class="animate-slideUp" style="animation-delay: 0.2s;">
+        <div class="bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-lg">
+          <div class="animate-pulse">
+            <div class="h-6 bg-gray-200 rounded w-1/3 mb-4"></div>
+            <div class="h-20 bg-gray-200 rounded-xl mb-4"></div>
+            <div class="h-40 bg-gray-200 rounded-xl"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- 底部操作栏 -->
+  <footer class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-sm border-t border-gray-100 footer-shadow no-print z-40">
+    <div class="container mx-auto px-4 py-3">
+      <div class="flex items-center justify-center gap-4">
+        <!-- 复制计划 -->
+        <button onclick="ShareManager.copyToClipboard()"
+                class="flex items-center px-4 py-2 bg-blue-500 text-white rounded-full hover:bg-blue-600 transition shadow-md">
+          <i class="fas fa-copy mr-2"></i>
+          <span class="hidden sm:inline">复制计划</span>
+        </button>
+
+        <!-- 分享链接 -->
+        <button onclick="ShareManager.copyShareLink()"
+                class="flex items-center px-4 py-2 bg-green-500 text-white rounded-full hover:bg-green-600 transition shadow-md">
+          <i class="fas fa-link mr-2"></i>
+          <span class="hidden sm:inline">分享链接</span>
+        </button>
+
+        <!-- 打印 -->
+        <button onclick="ShareManager.printPlan()"
+                class="flex items-center px-4 py-2 bg-gray-700 text-white rounded-full hover:bg-gray-800 transition shadow-md">
+          <i class="fas fa-print mr-2"></i>
+          <span class="hidden sm:inline">打印</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- JS模块 -->
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/weather.js"></script>
+  <script src="js/sport.js"></script>
+  <script src="js/meal.js"></script>
+  <script src="js/share.js"></script>
+  <script src="js/app.js"></script>
+
+  <!-- 初始化日期 -->
+  <script>
+    document.getElementById('current-date').textContent = Utils.formatDate(new Date());
+  </script>
+</body>
+</html>
